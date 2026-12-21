@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon budget">
+<meta name="theme-color" content="#ffffff">
+<title>Mon budget</title>
+<meta name="claude:search" content="Appli de budget personnel pour téléphone, avec un onglet Prévisions pour répartir l'argent prévu par catégorie et un onglet Réel pour noter chaque rentrée et dépense. On ajoute un montant par un grand bouton qui ouvre un panneau avec le chiffre en grand et des catégories à toucher. Style sobre noir, blanc et gris, comme un carnet de comptes ou un tracker de dépenses.">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111113);--ink:light-dark(#18181b,#f4f4f5);--grey:light-dark(#71717a,#a1a1aa);--line:light-dark(#e4e4e7,#27272a);--soft:light-dark(#f4f4f5,#1c1c1f);--pos:light-dark(#2f6f4f,#7cc39d);--warn:light-dark(#a16207,#e0b25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.warn{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 18px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+header h1{font-weight:700;font-size:20px;letter-spacing:-.01em}
+.month{display:flex;align-items:center}
+.month button{background:none;border:0;width:44px;height:44px;font-size:22px;border-radius:50%;color:var(--grey)}
+.month span{font-weight:600;font-size:15px;min-width:7.5em;text-align:center;text-transform:capitalize}
+main{max-width:600px;margin:0 auto;padding:0 18px}
+</style>
+<header>
+  <h1>Mon budget</h1>
+  <div class="month" id="monthBox">
+    <button id="mPrev" aria-label="Mois précédent">‹</button>
+    <span id="mLabel"></span>
+    <button id="mNext" aria-label="Mois suivant">›</button>
+  </div>
+</header>
+
+<main>
+<style>
+.hero{padding:28px 0 6px;text-align:center}
+.hero small{display:block;color:var(--grey);font-size:14px}
+.big{font-weight:700;font-size:clamp(42px,12vw,58px);letter-spacing:-.03em;line-height:1;margin:8px 0 6px}
+.hint{color:var(--grey);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}
+.grid div{background:var(--soft);padding:12px 14px;border-radius:14px}
+.grid small{display:block;color:var(--grey);font-size:13px}
+.grid b{font-size:19px;font-weight:600}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
+.act{height:58px;border-radius:14px;border:0;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.act.out{background:var(--ink);color:var(--bg)}
+.act.in{background:var(--soft);color:var(--ink)}
+.act b{font-size:22px;font-weight:500;line-height:1}
+h2{font-weight:700;font-size:18px;margin:30px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+li.it .ic{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600;flex:none;color:var(--grey)}
+li.it .t{flex:1}
+li.it .t b{display:block;font-weight:500;overflow-wrap:anywhere}
+li.it .t small{color:var(--grey);font-size:13px}
+li.it .a{font-weight:600;white-space:nowrap}
+.empty{color:var(--grey);padding:14px 0;font-size:15px}
+.sub{font-size:13px;font-weight:600;color:var(--grey);margin:16px 0 0;text-transform:none}
+.bar{margin:14px 0}
+.bar .h{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.bar .h span:last-child{color:var(--grey);white-space:nowrap}
+.track{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:6px}
+.fill{height:100%;background:var(--ink);border-radius:4px}
+.fill.over{background:var(--warn)}
+.note{font-size:13px;color:var(--grey)}
+.card{background:var(--soft);padding:16px;border-radius:14px}
+label{display:block;font-size:13px;color:var(--grey);margin:10px 0 4px}
+input,textarea{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:12px}
+textarea{height:110px;padding:12px 14px;font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.go{width:100%;height:54px;margin-top:14px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;border-radius:14px}
+.ghost{height:46px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:12px;font-weight:500}
+.linkbtn{background:none;border:0;color:var(--grey);text-decoration:underline;height:44px;padding:0}
+[hidden]{display:none!important}
+</style>
+
+<!-- PRÉVISIONS -->
+<section id="tab-prev">
+  <div class="hero">
+    <small>Solde prévu à la fin du mois</small>
+    <div class="big num" id="pEnd"></div>
+    <div class="hint" id="pEndNote"></div>
+  </div>
+  <div class="grid num">
+    <div><small>Début du mois</small><b id="pStart"></b></div>
+    <div><small>Reste à placer</small><b id="pLeft"></b></div>
+    <div><small>Rentrées prévues</small><b id="pIn"></b></div>
+    <div><small>Dépenses prévues</small><b id="pOut"></b></div>
+  </div>
+  <div class="acts">
+    <button class="act out" data-open="plan" data-k="out"><b>−</b> Dépense prévue</button>
+    <button class="act in" data-open="plan" data-k="in"><b>+</b> Rentrée prévue</button>
+  </div>
+
+  <h2>Prévu et dépensé</h2>
+  <div id="cmp"></div>
+
+  <h2>Mes prévisions</h2>
+  <p class="sub">Rentrées</p><ul id="plIn"></ul>
+  <p class="sub">Dépenses</p><ul id="plOut"></ul>
+  <p><button class="linkbtn" id="copyPrev" type="button">Reprendre les prévisions du mois dernier</button></p>
+</section>
+
+<!-- RÉEL -->
+<section id="tab-reel" hidden>
+  <div class="hero">
+    <small>Solde actuel</small>
+    <div class="big num" id="rNow"></div>
+    <div class="hint">Solde de départ + tout ce que tu as noté</div>
+  </div>
+  <div class="grid num">
+    <div><small>Entré ce mois</small><b id="rIn" class="pos"></b></div>
+    <div><small>Sorti ce mois</small><b id="rOut"></b></div>
+  </div>
+  <div class="acts">
+    <button class="act out" data-open="tx" data-k="out"><b>−</b> J'ai dépensé</button>
+    <button class="act in" data-open="tx" data-k="in"><b>+</b> J'ai reçu</button>
+  </div>
+
+  <h2>Historique du mois</h2>
+  <ul id="txList"></ul>
+</section>
+
+<!-- RÉGLAGES -->
+<section id="tab-reg" hidden>
+  <h2>Solde de départ</h2>
+  <p class="note">L'argent que tu avais sur ton compte le jour où tu as commencé à utiliser l'appli. Tous les calculs partent de là.</p>
+  <form class="card" id="fStart">
+    <div class="row2">
+      <div><label for="stAmt">Montant (€)</label><input id="stAmt" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      <div><label for="stDate">À la date du</label><input id="stDate" type="date"></div>
+    </div>
+    <button class="go" type="submit">Enregistrer</button>
+  </form>
+
+  <h2>Sauvegarde</h2>
+  <p class="note">Tes données restent seulement dans ce téléphone. Si tu vides Safari ou changes de téléphone, elles sont perdues : copie une sauvegarde de temps en temps et colle-la dans tes Notes.</p>
+  <p><button class="ghost" id="bCopy" type="button">Copier ma sauvegarde</button></p>
+  <label for="bText">Coller une sauvegarde pour la restaurer</label>
+  <textarea id="bText" placeholder="Colle ici le texte copié"></textarea>
+  <p><button class="ghost" id="bLoad" type="button">Restaurer</button></p>
+
+  <h2>Tout effacer</h2>
+  <p><button class="ghost" id="bReset" type="button">Effacer toutes mes données</button></p>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{height:62px;border:0;background:none;font-weight:500;font-size:12px;color:var(--grey);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button[aria-current=page]{color:var(--ink);font-weight:600}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:20;max-width:calc(100% - 32px);font-size:15px}
+.toast button{background:none;border:0;color:var(--bg);font-weight:700;height:36px;text-decoration:underline}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0007}
+.sheet{width:100%;max-width:600px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;justify-content:space-between;align-items:center}
+.sh-top h3{font-size:17px;font-weight:600}
+.x{border:0;background:var(--soft);width:36px;height:36px;border-radius:50%;font-size:16px;color:var(--grey)}
+.amt{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:22px 0 6px}
+.amt span{font-size:30px;color:var(--grey);font-weight:500}
+.amt input{border:0;background:none;height:auto;padding:0;font-size:52px;font-weight:700;letter-spacing:-.03em;text-align:center;width:6.5ch;outline:none}
+.amt input::placeholder{color:var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.del2{width:100%;height:48px;margin-top:8px;border:0;background:none;color:var(--grey);font-weight:500}
+.confirm{width:calc(100% - 40px);max-width:340px;border-radius:18px;padding:22px}
+.confirm .row2{margin-top:16px}.confirm .go{margin:0}
+</style>
+<nav>
+  <button data-tab="prev" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Prévisions</button>
+  <button data-tab="reel"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Réel</button>
+  <button data-tab="reg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Réglages</button>
+</nav>
+
+<dialog class="sheet" id="sheet">
+  <form id="fSheet">
+    <div class="grab"></div>
+    <div class="sh-top"><h3 id="shTitle"></h3><button type="button" class="x" id="shClose" aria-label="Fermer">✕</button></div>
+    <div class="amt"><input id="shAmt" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Montant"><span>€</span></div>
+    <label>Catégorie</label>
+    <div class="chips" id="shCats"></div>
+    <label for="shLbl">Note (facultatif)</label>
+    <input id="shLbl" placeholder="Ex. : courses Leclerc" autocomplete="off">
+    <div id="shDateBox"><label for="shDate">Date</label><input id="shDate" type="date"></div>
+    <button class="go" type="submit" id="shGo">Ajouter</button>
+    <button class="del2" type="button" id="shDel" hidden>Supprimer</button>
+  </form>
+</dialog>
+
+<dialog class="confirm" id="dlg"><p id="dlgMsg"></p><div class="row2"><button class="ghost" id="dlgNo" type="button">Annuler</button><button class="go" id="dlgYes" type="button">Oui</button></div></dialog>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Annuler</button></div>
+
+<script>
+{
+const KEY='monBudget.v1';
+const CAT_OUT=['Loyer','Courses','Transport','Sorties','Abonnements','Shopping','Santé','Épargne','Cadeaux','Autre'];
+const CAT_IN=['Salaire','Aides','Argent reçu','Remboursement','Autre'];
+const $=id=>document.getElementById(id);
+const eur=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+const fmt=n=>eur.format(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const parse=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
+const fr=n=>String(n).replace('.',',');
+
+let S={start:0,startDate:'',plan:{},tx:[]};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let tab='prev',month=today().slice(0,7),undo=null,tTimer;
+let sh={mode:'tx',type:'out',cat:'',id:null};
+
+const mLabel=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
+const shift=(m,d)=>{let[y,mo]=m.split('-').map(Number);mo+=d;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+'-'+pad(mo)};
+const sgn=t=>t.type==='in'?t.amount:-t.amount;
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const ini=s=>esc((s||'?').trim().charAt(0).toUpperCase());
+
+function render(){
+  $('mLabel').textContent=mLabel(month);
+  const plan=S.plan[month]||[];
+  const before=S.start+sum(S.tx.filter(t=>t.date<month+'-01').map(sgn));
+  const pIn=sum(plan.filter(p=>p.type==='in').map(p=>p.amount));
+  const pOut=sum(plan.filter(p=>p.type==='out').map(p=>p.amount));
+  const end=before+pIn-pOut,left=pIn-pOut;
+  $('pStart').textContent=fmt(before);$('pIn').textContent=fmt(pIn);$('pOut').textContent=fmt(pOut);
+  $('pLeft').textContent=fmt(left);$('pLeft').className=left<0?'warn':'';
+  $('pEnd').textContent=fmt(end);$('pEnd').classList.toggle('warn',end<0);
+  $('pEndNote').textContent=end<0?'Avec ces prévisions, tu finis le mois à découvert.':'Début du mois + rentrées prévues − dépenses prévues';
+
+  const line=(p,kind)=>`<li class="it" data-edit="${kind}" data-id="${esc(p.id)}"><span class="ic">${ini(p.cat)}</span><div class="t"><b>${esc(p.label||p.cat)}</b><small>${esc(kind==='tx'?new Date(p.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' · '+p.cat:(p.label?p.cat:''))}</small></div><span class="a num ${p.type==='in'?'pos':''}">${p.type==='in'?'+':'−'} ${fmt(p.amount)}</span></li>`;
+  const ins=plan.filter(p=>p.type==='in'),outs=plan.filter(p=>p.type==='out');
+  $('plIn').innerHTML=ins.length?ins.map(p=>line(p,'plan')).join(''):'<li class="empty">Aucune rentrée prévue. Ajoute ton salaire par exemple.</li>';
+  $('plOut').innerHTML=outs.length?outs.map(p=>line(p,'plan')).join(''):'<li class="empty">Aucune dépense prévue pour l\'instant.</li>';
+  $('copyPrev').hidden=plan.length>0||!(S.plan[shift(month,-1)]||[]).length;
+
+  const mTx=S.tx.filter(t=>t.date.slice(0,7)===month);
+  const cats={};
+  outs.forEach(p=>{(cats[p.cat]=cats[p.cat]||{plan:0,real:0}).plan+=p.amount});
+  mTx.filter(t=>t.type==='out').forEach(t=>{(cats[t.cat]=cats[t.cat]||{plan:0,real:0}).real+=t.amount});
+  const ck=Object.keys(cats);
+  $('cmp').innerHTML=ck.length?ck.map(c=>{const v=cats[c],pc=v.plan?Math.min(100,v.real/v.plan*100):(v.real?100:0),over=v.real>v.plan;
+    return `<div class="bar"><div class="h"><span>${esc(c)}</span><span class="num ${over?'warn':''}">${fmt(v.real)} sur ${fmt(v.plan)}</span></div><div class="track"><div class="fill ${over?'over':''}" style="width:${pc}%"></div></div></div>`}).join('')+'<p class="note">Ce que tu as noté dans Réel, comparé à ce que tu avais prévu.</p>':'<p class="empty">Ajoute des dépenses prévues pour les comparer à ce que tu dépenses vraiment.</p>';
+
+  const now=S.start+sum(S.tx.map(sgn));
+  $('rNow').textContent=fmt(now);$('rNow').classList.toggle('warn',now<0);
+  $('rIn').textContent=fmt(sum(mTx.filter(t=>t.type==='in').map(t=>t.amount)));
+  $('rOut').textContent=fmt(sum(mTx.filter(t=>t.type==='out').map(t=>t.amount)));
+  const sorted=[...mTx].sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  $('txList').innerHTML=sorted.length?sorted.map(t=>line(t,'tx')).join(''):'<li class="empty">Rien de noté ce mois-ci. Appuie sur « J\'ai dépensé » ou « J\'ai reçu ».</li>';
+
+  document.querySelectorAll('section[id^=tab-]').forEach(s=>s.hidden=s.id!=='tab-'+tab);
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('monthBox').style.visibility=tab==='reg'?'hidden':'visible';
+}
+
+function chips(){
+  const list=sh.type==='in'?CAT_IN:CAT_OUT;
+  if(!list.includes(sh.cat))sh.cat=list[0];
+  $('shCats').innerHTML=list.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===sh.cat}">${esc(c)}</button>`).join('');
+}
+function openSheet(mode,type,item){
+  sh={mode,type:item?item.type:type,cat:item?item.cat:'',id:item?item.id:null};
+  const titles={plan:{out:'Dépense prévue',in:'Rentrée prévue'},tx:{out:'J\'ai dépensé',in:'J\'ai reçu'}};
+  $('shTitle').textContent=(item?'Modifier · ':'')+titles[mode][sh.type];
+  $('shAmt').value=item?fr(item.amount):'';
+  $('shLbl').value=item?item.label||'':'';
+  $('shDateBox').hidden=mode!=='tx';
+  $('shDate').value=item&&item.date?item.date:(month===today().slice(0,7)?today():month+'-01');
+  $('shGo').textContent=item?'Enregistrer':'Ajouter';
+  $('shDel').hidden=!item;
+  chips();
+  try{$('sheet').showModal()}catch(e){$('sheet').setAttribute('open','')}
+  $('shAmt').focus();
+}
+const closeSheet=()=>{try{$('sheet').close()}catch(e){$('sheet').removeAttribute('open')}};
+
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openSheet(o.dataset.open,o.dataset.k);return}
+  const c=e.target.closest('[data-cat]');if(c){sh.cat=c.dataset.cat;chips();return}
+  const li=e.target.closest('[data-edit]');
+  if(li){const arr=li.dataset.edit==='plan'?(S.plan[month]||[]):S.tx;const it=arr.find(x=>x.id===li.dataset.id);if(it)openSheet(li.dataset.edit,it.type,it)}
+});
+$('shClose').addEventListener('click',closeSheet);
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
+
+$('fSheet').addEventListener('submit',e=>{e.preventDefault();
+  const a=parse($('shAmt').value);if(!(a>0)){$('shAmt').focus();return}
+  const data={type:sh.type,cat:sh.cat,label:$('shLbl').value.trim(),amount:a};
+  if(sh.mode==='tx'){data.date=$('shDate').value||today()}
+  const arr=sh.mode==='plan'?(S.plan[month]=S.plan[month]||[]):S.tx;
+  if(sh.id){const it=arr.find(x=>x.id===sh.id);if(it)Object.assign(it,data)}
+  else arr.push(Object.assign({id:uid(),ts:Date.now()},data));
+  save();closeSheet();
+  if(data.date&&data.date.slice(0,7)!==month)month=data.date.slice(0,7);
+  render();toast(sh.id?'Modifié':(sh.mode==='plan'?'Prévision ajoutée':(sh.type==='in'?'Rentrée notée':'Dépense notée')));
+});
+$('shDel').addEventListener('click',()=>{
+  const arr=sh.mode==='plan'?(S.plan[month]||[]):S.tx,i=arr.findIndex(x=>x.id===sh.id);if(i<0)return;
+  const[it]=arr.splice(i,1);save();closeSheet();render();
+  toast('Supprimé',()=>{arr.splice(i,0,it);save();render()});
+});
+
+function toast(msg,undoFn){
+  $('toastMsg').textContent=msg;undo=undoFn;$('toastUndo').hidden=!undoFn;$('toast').hidden=false;
+  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true;undo=null},4000);
+}
+$('toastUndo').addEventListener('click',()=>{if(undo)undo();undo=null;$('toast').hidden=true});
+function ask(msg){return new Promise(r=>{const d=$('dlg');$('dlgMsg').textContent=msg;
+  const done=v=>{d.close();$('dlgYes').onclick=$('dlgNo').onclick=null;r(v)};
+  $('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);
+  try{d.showModal()}catch(e){r(false)}})}
+
+$('copyPrev').addEventListener('click',()=>{S.plan[month]=(S.plan[shift(month,-1)]||[]).map(p=>({...p,id:uid()}));save();render();toast('Prévisions reprises du mois dernier')});
+$('mPrev').addEventListener('click',()=>{month=shift(month,-1);render()});
+$('mNext').addEventListener('click',()=>{month=shift(month,1);render()});
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render();scrollTo(0,0)}));
+
+const fillStart=()=>{$('stAmt').value=S.start?fr(S.start):'';$('stDate').value=S.startDate||''};
+fillStart();
+$('fStart').addEventListener('submit',e=>{e.preventDefault();const a=parse($('stAmt').value||'0');if(isNaN(a)){$('stAmt').focus();return}
+  S.start=a;S.startDate=$('stDate').value;save();render();toast('Solde de départ enregistré')});
+
+$('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Sauvegarde copiée, colle-la dans tes Notes')}
+  catch(e){$('bText').value=JSON.stringify(S);$('bText').select();toast('Sélectionne le texte ci-dessous et copie-le')}});
+$('bLoad').addEventListener('click',async()=>{let d;try{d=JSON.parse($('bText').value)}catch(e){toast('Ce texte n\'est pas une sauvegarde valide');return}
+  if(!d||!Array.isArray(d.tx)||typeof d.plan!=='object'){toast('Ce texte n\'est pas une sauvegarde valide');return}
+  if(!await ask('Remplacer toutes tes données actuelles par cette sauvegarde ?'))return;
+  S={start:+d.start||0,startDate:d.startDate||'',plan:d.plan,tx:d.tx};save();$('bText').value='';fillStart();render();toast('Sauvegarde restaurée')});
+$('bReset').addEventListener('click',async()=>{if(!await ask('Effacer définitivement toutes tes prévisions et tous tes mouvements ? Copie une sauvegarde avant si tu veux les garder.'))return;
+  S={start:0,startDate:'',plan:{},tx:[]};save();fillStart();render();toast('Tout a été effacé')});
+
+addEventListener('claude:export',e=>e.detail.setRows('#txList',S.tx.map(t=>({Date:t.date,Type:t.type==='in'?'Rentrée':'Dépense',Catégorie:t.cat,Note:t.label,Montant:t.amount}))));
+
+const start=d=>{if(d&&d.tab)tab=d.tab;if(d&&d.month)month=d.month;render()};
+window.claude?.hot?.snapshot?.(()=>({tab,month}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.()}catch(e){}
+}
+</script>
+</body>
+</html>
